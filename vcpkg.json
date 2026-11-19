@@ -1,0 +1,20 @@
+{
+  "name" : "inference",
+  "version-string" : "0.1.0",
+  "builtin-baseline" : "f87344cac03158cbf1467264565f1fd36b382a24",
+  "dependencies": [
+    {
+      "name": "argparse",
+      "version>=": "3.2"
+    },
+    "boost-regex",
+    {
+      "name": "catch2",
+      "version>=": "3.16.0"
+    },
+    "icu",
+    {
+    "name" : "nlohmann-json",
+    "version>=" : "3.12.0#2"
+  } ]
+}
