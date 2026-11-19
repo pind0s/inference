@@ -7,11 +7,48 @@
 #include <cmath>
 #include <cuda/devices>
 #include <cuda/numeric>
+#include <span>
 #include <vector>
 
 namespace {
+    using inference::bf16;
+
     constexpr float epsilon = 1e-6f;
-}
+
+    std::vector<bf16> reference_rmsnorm(const std::span<const bf16> input, const std::span<const bf16> weight) {
+        const auto hidden_size = input.size();
+        float sum_of_squares = 0.0f;
+        for (std::size_t index = 0; index < hidden_size; ++index) {
+            const float value = input[index];
+            sum_of_squares += value * value;
+        }
+        const float scale = 1.0f / std::sqrt(sum_of_squares / hidden_size + epsilon);
+        std::vector<bf16> output(hidden_size);
+        for (std::size_t index = 0; index < hidden_size; ++index) {
+            const float value = input[index];
+            const float weight_value = weight[index];
+            output[index] = value * scale * weight_value;
+        }
+        return output;
+    }
+
+    std::vector<bf16> reference_rmsnorm_add(const std::span<bf16> residual, const std::span<const bf16> residual_update, const std::span<const bf16> weight) {
+        const auto hidden_size = residual.size();
+        float sum_of_squares = 0.0f;
+        for (std::size_t index = 0; index < hidden_size; ++index) {
+            const float value = float(residual[index]) + float(residual_update[index]);
+            residual[index] = value;
+            sum_of_squares += value * value;
+        }
+        const float scale = 1.0f / std::sqrt(sum_of_squares / hidden_size + epsilon);
+        std::vector<bf16> output(hidden_size);
+        for (std::size_t index = 0; index < hidden_size; ++index) {
+            const float weight_value = weight[index];
+            output[index] = float(residual[index]) * scale * weight_value;
+        }
+        return output;
+    }
+} // namespace
 
 TEST_CASE("rmsnorm matches the reference", "[kernels][rmsnorm]") {
     using namespace inference;
@@ -21,19 +58,7 @@ TEST_CASE("rmsnorm matches the reference", "[kernels][rmsnorm]") {
 
     const auto input = test::random<bf16>(hidden_size);
     const auto weight = test::random<bf16>(hidden_size);
-
-    float sum_of_squares = 0.0f;
-    for (std::size_t index = 0; index < hidden_size; ++index) {
-        const float value = input[index];
-        sum_of_squares += value * value;
-    }
-    const float scale = 1.0f / std::sqrt(sum_of_squares / hidden_size + epsilon);
-    std::vector<bf16> expected(hidden_size);
-    for (std::size_t index = 0; index < hidden_size; ++index) {
-        const float value = input[index];
-        const float weight_value = weight[index];
-        expected[index] = value * scale * weight_value;
-    }
+    const auto expected = reference_rmsnorm(input, weight);
 
     const cuda::stream stream(cuda::devices[0]);
     const auto input_device = Tensor::from(stream, input, { hidden_size });
@@ -59,20 +84,8 @@ TEST_CASE("rmsnorm_add matches the reference", "[kernels][rmsnorm]") {
     const auto residual = test::random<bf16>(hidden_size);
     const auto residual_update = test::random<bf16>(hidden_size);
     const auto weight = test::random<bf16>(hidden_size);
-
-    float sum_of_squares = 0.0f;
-    std::vector<bf16> expected_residual(hidden_size);
-    for (std::size_t index = 0; index < hidden_size; ++index) {
-        const float value = float(residual[index]) + float(residual_update[index]);
-        expected_residual[index] = value;
-        sum_of_squares += value * value;
-    }
-    const float scale = 1.0f / std::sqrt(sum_of_squares / hidden_size + epsilon);
-    std::vector<bf16> expected(hidden_size);
-    for (std::size_t index = 0; index < hidden_size; ++index) {
-        const float weight_value = weight[index];
-        expected[index] = float(expected_residual[index]) * scale * weight_value;
-    }
+    auto expected_residual = residual;
+    const auto expected = reference_rmsnorm_add(expected_residual, residual_update, weight);
 
     const cuda::stream stream(cuda::devices[0]);
     const auto residual_device = Tensor::from(stream, residual, { hidden_size });
