@@ -20,6 +20,7 @@ find_package(argparse CONFIG REQUIRED)
 add_library(inference_lib STATIC
         src/kernels/add.cu
         src/kernels/embedding.cu
+        src/kernels/qk_norm_rope.cu
         src/kernels/rmsnorm.cu
         src/kernels/rope.cu
         src/kernels/silu.cu
