@@ -26,4 +26,6 @@ namespace {
     }
 } // namespace
 
-NVBENCH_BENCH(add).add_int64_power_of_two_axis("Elements", nvbench::range(12, 28, 4));
+NVBENCH_BENCH(add)
+    .add_int64_axis("Elements", { 4'096, 1'000'000, 16'000'000 })
+    .set_timeout(3);
