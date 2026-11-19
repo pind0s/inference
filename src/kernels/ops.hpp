@@ -1,8 +1,9 @@
 #pragma once
 #include "core/tensor_view.hpp"
+#include "types/bf16.hpp"
 #include <cuda/stream>
-#include <cuda_bf16.h>
 
 namespace inference::kernels {
-    void add(cuda::stream_ref stream, TensorView<const __nv_bfloat16> left, TensorView<const __nv_bfloat16> right, TensorView<__nv_bfloat16> output);
+    void add(cuda::stream_ref stream, TensorView<const bf16> left, TensorView<const bf16> right, TensorView<bf16> output);
+    void silu(cuda::stream_ref stream, TensorView<const bf16> gate, TensorView<const bf16> up, TensorView<bf16> output);
 } // namespace inference::kernels

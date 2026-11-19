@@ -16,6 +16,7 @@ find_package(argparse CONFIG REQUIRED)
 
 add_library(inference_lib STATIC
         src/kernels/add.cu
+        src/kernels/silu.cu
         src/models/qwen3/config.cpp
         src/models/qwen3/model.cpp
         src/tokenizer/tokenizer.cpp

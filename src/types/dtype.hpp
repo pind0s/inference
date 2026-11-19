@@ -1,7 +1,7 @@
 #pragma once
+#include "types/bf16.hpp"
 #include <cstddef>
 #include <cstdint>
-#include <cuda_bf16.h>
 #include <cuda_fp16.h>
 #include <stdexcept>
 #include <string>
@@ -54,7 +54,7 @@ namespace inference {
     struct DTypeOf;
 
     template <>
-    struct DTypeOf<__nv_bfloat16> {
+    struct DTypeOf<bf16> {
         static constexpr auto value = DType::BF16;
     };
 

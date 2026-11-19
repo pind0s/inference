@@ -1,5 +1,5 @@
 #pragma once
-#include "core/dtype.hpp"
+#include "types/dtype.hpp"
 #include "core/shape.hpp"
 #include "core/tensor_view.hpp"
 #include <algorithm>

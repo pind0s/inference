@@ -1,30 +1,31 @@
 #include "core/tensor_view.hpp"
 #include "kernels/ops.hpp"
+#include "types/bf16.hpp"
 #include <cuda/cmath>
 #include <cuda/launch>
 #include <cuda/stream>
-#include <cuda_bf16.h>
 #include <stdexcept>
 
 namespace inference::kernels {
     namespace {
         struct AddBf16 {
             template <typename Configuration>
-            __device__ void operator()(const Configuration& config, const TensorView<const __nv_bfloat16> left,
-                                       const TensorView<const __nv_bfloat16> right, const TensorView<__nv_bfloat16> output) {
+            __device__ void operator()(const Configuration& config, const TensorView<const bf16> left, const TensorView<const bf16> right,
+                                       const TensorView<bf16> output) {
                 const auto size = output.size();
                 const auto thread_index = cuda::gpu_thread.rank(cuda::grid, config);
                 const auto thread_count = cuda::gpu_thread.count(cuda::grid, config);
 
                 for (std::size_t index = thread_index; index < size; index += thread_count) {
-                    output[index] = __float2bfloat16(__bfloat162float(left[index]) + __bfloat162float(right[index]));
+                    const float left_value = left[index];
+                    const float right_value = right[index];
+                    output[index] = left_value + right_value;
                 }
             }
         };
     } // namespace
 
-    void add(const cuda::stream_ref stream, const TensorView<const __nv_bfloat16> left, const TensorView<const __nv_bfloat16> right,
-             const TensorView<__nv_bfloat16> output) {
+    void add(const cuda::stream_ref stream, const TensorView<const bf16> left, const TensorView<const bf16> right, const TensorView<bf16> output) {
         if (left.shape() != output.shape() || right.shape() != output.shape()) {
             throw std::invalid_argument("kernels::add: shapes differ");
         }
