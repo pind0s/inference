@@ -11,6 +11,6 @@ FetchContent_Declare(nvbench
 )
 FetchContent_MakeAvailable(nvbench)
 
-add_executable(inference_benchmarks add.cu qk_norm_rope.cu rmsnorm.cu rope.cu silu.cu)
+add_executable(inference_benchmarks add.cu matmul.cu qk_norm_rope.cu rmsnorm.cu rope.cu silu.cu)
 target_include_directories(inference_benchmarks PRIVATE ${PROJECT_SOURCE_DIR}/testing)
 target_link_libraries(inference_benchmarks PRIVATE inference_lib nvbench::main)

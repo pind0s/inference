@@ -20,6 +20,7 @@ find_package(argparse CONFIG REQUIRED)
 add_library(inference_lib STATIC
         src/kernels/add.cu
         src/kernels/embedding.cu
+        src/kernels/matmul.cu
         src/kernels/qk_norm_rope.cu
         src/kernels/rmsnorm.cu
         src/kernels/rope.cu
@@ -34,6 +35,7 @@ target_include_directories(inference_lib PUBLIC src)
 target_link_libraries(inference_lib
         PUBLIC
         CUDA::cudart
+        CUDA::cublas
         CCCL::CCCL
         nlohmann_json::nlohmann_json
         Boost::regex
