@@ -41,10 +41,7 @@ namespace inference {
             return rank_;
         }
 
-        [[nodiscard]] constexpr std::size_t dim(const std::size_t index) const {
-            if (index >= rank_) {
-                throw std::out_of_range(std::format("Shape: dim {} out of range for rank {}", index, rank_));
-            }
+        [[nodiscard]] constexpr std::size_t dim(const std::size_t index) const noexcept {
             return dims_[index];
         }
 
@@ -52,19 +49,12 @@ namespace inference {
             return std::span(dims_).first(rank_);
         }
 
-        [[nodiscard]] constexpr std::size_t stride(const std::size_t index) const {
-            if (index >= rank_) {
-                throw std::out_of_range(std::format("Shape: stride {} out of range for rank {}", index, rank_));
-            }
+        [[nodiscard]] constexpr std::size_t stride(const std::size_t index) const noexcept {
             return strides_[index];
         }
 
         [[nodiscard]] constexpr std::span<const std::size_t> strides() const noexcept {
             return std::span(strides_).first(rank_);
-        }
-
-        [[nodiscard]] constexpr bool is_contiguous() const {
-            return std::ranges::equal(strides(), Shape(dims()).strides());
         }
 
         [[nodiscard]] constexpr std::size_t size() const noexcept {

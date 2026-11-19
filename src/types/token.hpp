@@ -1,6 +1,6 @@
 #pragma once
-#include <cstdint>
+#include <cstddef>
 
 namespace inference::types {
-    using TokenId = std::uint32_t;
+    using TokenId = std::size_t;
 } // namespace inference::types
