@@ -14,7 +14,7 @@ namespace {
         const auto size = static_cast<std::size_t>(state.get_int64("Elements"));
         const cuda::stream stream(cuda::devices[0]);
         const auto gate = test::random_tensor<bf16>(stream, { size }, -8.0f, 8.0f);
-        const auto up = test::random_tensor<bf16>(stream, { size }, -1.0f, 1.0f);
+        const auto up = test::random_tensor<bf16>(stream, { size });
         const auto output = Tensor::empty<bf16>(stream, { size });
         stream.sync();
 

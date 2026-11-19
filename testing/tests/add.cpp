@@ -13,8 +13,8 @@ TEST_CASE("add matches the reference", "[kernels][add]") {
     const auto size = GENERATE(1uz, 255uz, 256uz, 257uz, 100'000uz);
     CAPTURE(size);
 
-    const auto left = test::random<bf16>(size, -10.0f, 10.0f);
-    const auto right = test::random<bf16>(size, -10.0f, 10.0f);
+    const auto left = test::random<bf16>(size);
+    const auto right = test::random<bf16>(size);
     std::vector<float> expected(size);
     for (std::size_t index = 0; index < size; ++index) {
         const float left_value = left[index];

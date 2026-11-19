@@ -16,7 +16,7 @@ TEST_CASE("silu matches the reference", "[kernels][silu]") {
     CAPTURE(size);
 
     const auto gate = test::random<bf16>(size, -10.0f, 10.0f);
-    const auto up = test::random<bf16>(size, -10.0f, 10.0f);
+    const auto up = test::random<bf16>(size);
     std::vector<bf16> expected(size);
     for (std::size_t index = 0; index < size; ++index) {
         const float gate_value = gate[index];

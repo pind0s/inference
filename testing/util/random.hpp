@@ -18,7 +18,7 @@ namespace inference::test {
     };
 
     template <typename T>
-    [[nodiscard]] std::vector<T> random(const std::size_t count, const float min, const float max, const Seed seed = {}) {
+    [[nodiscard]] std::vector<T> random(const std::size_t count, const float min = -1.0f, const float max = 1.0f, const Seed seed = {}) {
         std::mt19937 generator(seed.value);
         std::uniform_real_distribution distribution(min, max);
         std::vector<T> values(count);
@@ -29,7 +29,7 @@ namespace inference::test {
     }
 
     template <typename T>
-    [[nodiscard]] Tensor random_tensor(const cuda::stream_ref stream, const Shape& shape, const float min, const float max, const Seed seed = {}) {
+    [[nodiscard]] Tensor random_tensor(const cuda::stream_ref stream, const Shape& shape, const float min = -1.0f, const float max = 1.0f, const Seed seed = {}) {
         return Tensor::from(stream, random<T>(shape.size(), min, max, seed), shape);
     }
 } // namespace inference::test
