@@ -5,7 +5,6 @@
 #include <cuda/launch>
 #include <cuda/std/cmath>
 #include <cuda/stream>
-#include <stdexcept>
 
 namespace inference::kernels {
     namespace {
@@ -27,10 +26,6 @@ namespace inference::kernels {
     } // namespace
 
     void silu(const cuda::stream_ref stream, const TensorView<const bf16> gate, const TensorView<const bf16> up, const TensorView<bf16> output) {
-        if (gate.shape() != output.shape() || up.shape() != output.shape()) {
-            throw std::invalid_argument("kernels::silu: shapes differ");
-        }
-
         constexpr auto block_size = 256;
         const auto config = cuda::make_config(cuda::grid_dims(cuda::ceil_div(output.size(), block_size)), cuda::block_dims<block_size>());
         cuda::launch(stream, config, SiluMultiplyBf16{}, gate, up, output);

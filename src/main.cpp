@@ -15,13 +15,12 @@ int main(const int argc, const char* const argv[]) try {
     using namespace inference;
 
     const auto args = Args::parse(argc, argv);
-    const auto& directory = args.model_path;
 
     const auto device = cuda::devices[0];
     const cuda::stream stream(device);
 
-    const auto tokenizer = loader::load_tokenizer(directory);
-    const auto pretrained = loader::load_pretrained(directory, stream);
+    const auto tokenizer = loader::load_tokenizer(args.model_path);
+    const auto pretrained = loader::load_pretrained(args.model_path, stream);
     const auto config = models::qwen3::Config::from_json(pretrained.config);
     const auto model = models::qwen3::Model::load(config, pretrained.weights);
 

@@ -4,7 +4,6 @@
 #include <cuda/cmath>
 #include <cuda/launch>
 #include <cuda/stream>
-#include <stdexcept>
 
 namespace inference::kernels {
     namespace {
@@ -26,10 +25,6 @@ namespace inference::kernels {
     } // namespace
 
     void add(const cuda::stream_ref stream, const TensorView<const bf16> left, const TensorView<const bf16> right, const TensorView<bf16> output) {
-        if (left.shape() != output.shape() || right.shape() != output.shape()) {
-            throw std::invalid_argument("kernels::add: shapes differ");
-        }
-
         constexpr auto block_size = 256;
         const auto config = cuda::make_config(cuda::grid_dims(cuda::ceil_div(output.size(), block_size)), cuda::block_dims<block_size>());
         cuda::launch(stream, config, AddBf16{}, left, right, output);
