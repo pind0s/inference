@@ -2,6 +2,7 @@
 #include "kernels/ops.hpp"
 #include "kernels/rope_cache.hpp"
 #include "types/bf16.hpp"
+#include "util/device_scalar.hpp"
 #include "util/random.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -58,6 +59,7 @@ TEST_CASE("qk_norm_rope matches the reference", "[kernels][qk_norm_rope]") {
 
     const auto query = test::random<bf16>(query_head_count * head_size);
     const auto key = test::random<bf16>(key_head_count * head_size);
+    const auto value = test::random<bf16>(key_head_count * head_size);
     const auto q_norm = test::random<bf16>(head_size);
     const auto k_norm = test::random<bf16>(head_size);
     const auto expected_query = reference_norm_rope(query, q_norm, cosine, sine, token_pos);
@@ -65,9 +67,15 @@ TEST_CASE("qk_norm_rope matches the reference", "[kernels][qk_norm_rope]") {
 
     const auto query_device = Tensor::from(stream, query, { query_head_count, head_size });
     const auto key_device = Tensor::from(stream, key, { key_head_count, head_size });
+    const auto value_device = Tensor::from(stream, value, { key_head_count, head_size });
     const auto q_norm_device = Tensor::from(stream, q_norm, { head_size });
     const auto k_norm_device = Tensor::from(stream, k_norm, { head_size });
-    kernels::qk_norm_rope(stream, query_device, key_device, q_norm_device, k_norm_device, cache.view(), token_pos, epsilon);
+    const auto key_cache = test::random_tensor<bf16>(stream, { max_position, key_head_count, head_size });
+    const auto value_cache = test::random_tensor<bf16>(stream, { max_position, key_head_count, head_size });
+    util::DeviceScalar<std::size_t> position(stream);
+    position.to_device(token_pos);
+    kernels::qk_norm_rope(stream, query_device, key_device, value_device, q_norm_device, k_norm_device, key_cache, value_cache, cache.view(),
+                          position.device_data(), epsilon);
 
     const auto actual_query = query_device.to_host<bf16>(stream);
     for (std::size_t index = 0; index < actual_query.size(); ++index) {
@@ -77,11 +85,18 @@ TEST_CASE("qk_norm_rope matches the reference", "[kernels][qk_norm_rope]") {
         CHECK(cuda::isclose(actual_query[index], expected_query[index]));
     }
 
-    const auto actual_key = key_device.to_host<bf16>(stream);
-    for (std::size_t index = 0; index < actual_key.size(); ++index) {
-        const float actual_value = actual_key[index];
+    const auto row_begin = token_pos * key_head_count * head_size;
+    const auto actual_key_cache = key_cache.to_host<bf16>(stream);
+    for (std::size_t index = 0; index < expected_key.size(); ++index) {
+        const float actual_value = actual_key_cache[row_begin + index];
         const float expected_value = expected_key[index];
         CAPTURE(index, actual_value, expected_value);
-        CHECK(cuda::isclose(actual_key[index], expected_key[index]));
+        CHECK(cuda::isclose(actual_key_cache[row_begin + index], expected_key[index]));
+    }
+
+    const auto actual_value_cache = value_cache.to_host<bf16>(stream);
+    for (std::size_t index = 0; index < value.size(); ++index) {
+        CAPTURE(index);
+        CHECK(float(actual_value_cache[row_begin + index]) == float(value[index]));
     }
 }

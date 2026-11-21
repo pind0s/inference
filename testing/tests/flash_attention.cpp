@@ -2,6 +2,7 @@
 #include "kernels/flash_attention_scratch.hpp"
 #include "kernels/ops.hpp"
 #include "types/bf16.hpp"
+#include "util/device_scalar.hpp"
 #include "util/random.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -77,7 +78,9 @@ TEST_CASE("flash_attention matches the reference", "[kernels][flash_attention]")
     const auto value_device = Tensor::from(stream, value, { max_context, key_head_count, head_size });
     const auto output = Tensor::empty<bf16>(stream, { query_head_count, head_size });
     const auto scratch = kernels::make_flash_attention_scratch(stream, query_head_count, head_size, max_context);
-    kernels::flash_attention(stream, query_device, key_device, value_device, output, scratch.view(), token_pos);
+    util::DeviceScalar<std::size_t> position(stream);
+    position.to_device(token_pos);
+    kernels::flash_attention(stream, query_device, key_device, value_device, output, scratch.view(), position.device_data());
 
     const auto actual = output.to_host<bf16>(stream);
     for (std::size_t index = 0; index < actual.size(); ++index) {

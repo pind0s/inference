@@ -29,6 +29,7 @@ add_library(inference_lib STATIC
         src/kernels/silu.cu
         src/models/qwen3/config.cpp
         src/models/qwen3/model.cpp
+        src/runner/runner.cpp
         src/tokenizer/tokenizer.cpp
 )
 

@@ -2,6 +2,7 @@
 #include "kernels/flash_attention_scratch.hpp"
 #include "kernels/ops.hpp"
 #include "types/bf16.hpp"
+#include "util/device_scalar.hpp"
 #include "util/random.hpp"
 #include <cstddef>
 #include <cuda/cmath>
@@ -25,6 +26,8 @@ namespace {
         const auto value = test::random_tensor<bf16>(stream, { context, key_head_count, head_size });
         const auto output = Tensor::empty<bf16>(stream, { query_head_count, head_size });
         const auto scratch = kernels::make_flash_attention_scratch(stream, query_head_count, head_size, context);
+        util::DeviceScalar<std::size_t> position(stream);
+        position.to_device(token_pos);
         stream.sync();
 
         const auto splits = cuda::ceil_div(context, kernels::kv_tile_size);
@@ -36,7 +39,7 @@ namespace {
         state.add_global_memory_writes<bf16>(query_head_count * head_size);
 
         state.exec([&](nvbench::launch& launch) {
-            kernels::flash_attention(cuda::stream_ref(launch.get_stream()), query, key, value, output, scratch.view(), token_pos);
+            kernels::flash_attention(cuda::stream_ref(launch.get_stream()), query, key, value, output, scratch.view(), position.device_data());
         });
     }
 } // namespace

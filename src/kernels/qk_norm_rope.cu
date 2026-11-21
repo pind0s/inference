@@ -19,8 +19,10 @@ namespace inference::kernels {
             using BlockReduce = cub::BlockReduce<QkSum, 128>;
 
             template <typename Configuration>
-            __device__ void operator()(const Configuration& config, const TensorView<bf16> query, const TensorView<bf16> key, const TensorView<const bf16> q_norm,
-                                       const TensorView<const bf16> k_norm, const RopeCacheView& sin_cos, const std::size_t token_pos, const float eps) {
+            __device__ void operator()(const Configuration& config, const TensorView<bf16> query, const TensorView<const bf16> key,
+                                       const TensorView<const bf16> value, const TensorView<const bf16> q_norm, const TensorView<const bf16> k_norm,
+                                       const TensorView<bf16> key_cache, const TensorView<bf16> value_cache, const RopeCacheView& sin_cos,
+                                       const std::size_t* token_pos, const float eps) {
                 const auto head_size = query.shape().dim(1);
                 const auto half_size = head_size / 2;
                 const auto key_head_count = key.shape().dim(0);
@@ -60,12 +62,17 @@ namespace inference::kernels {
                 }
                 __syncthreads();
 
+                const auto position = *token_pos;
+                if (head < key_head_count) {
+                    value_cache(position, head, index) = value(head, index);
+                }
+
                 if (index >= half_size) {
                     return;
                 }
 
-                const auto cos = sin_cos.cosine(token_pos, index);
-                const auto sin = sin_cos.sine(token_pos, index);
+                const auto cos = sin_cos.cosine(position, index);
+                const auto sin = sin_cos.sine(position, index);
 
                 if (head < query_head_count) {
                     const float x = query_value * float(q_norm(index)) * scale_q;
@@ -79,17 +86,18 @@ namespace inference::kernels {
                     const float x = key_value * float(k_norm(index)) * scale_k;
                     const float y = float(key(head, half_size + index)) * float(k_norm(half_size + index)) * scale_k;
 
-                    key(head, index) = x * cos - y * sin;
-                    key(head, half_size + index) = y * cos + x * sin;
+                    key_cache(position, head, index) = x * cos - y * sin;
+                    key_cache(position, head, half_size + index) = y * cos + x * sin;
                 }
             }
         };
     } // namespace
 
-    void qk_norm_rope(const cuda::stream_ref stream, const TensorView<bf16> query, const TensorView<bf16> key, const TensorView<const bf16> q_norm,
-                      const TensorView<const bf16> k_norm, const RopeCacheView& sin_cos, const std::size_t token_pos, const float eps) {
+    void qk_norm_rope(const cuda::stream_ref stream, const TensorView<bf16> query, const TensorView<const bf16> key, const TensorView<const bf16> value,
+                      const TensorView<const bf16> q_norm, const TensorView<const bf16> k_norm, const TensorView<bf16> key_cache,
+                      const TensorView<bf16> value_cache, const RopeCacheView& sin_cos, const std::size_t* token_pos, const float eps) {
         const auto max_head_count = std::max(query.shape().dim(0), key.shape().dim(0));
         const auto config = cuda::make_config(cuda::grid_dims(max_head_count), cuda::block_dims<128>());
-        cuda::launch(stream, config, QkNormRopeBf16{}, query, key, q_norm, k_norm, sin_cos, token_pos, eps);
+        cuda::launch(stream, config, QkNormRopeBf16{}, query, key, value, q_norm, k_norm, key_cache, value_cache, sin_cos, token_pos, eps);
     }
 } // namespace inference::kernels

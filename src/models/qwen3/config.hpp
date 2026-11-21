@@ -1,12 +1,12 @@
 #pragma once
 #include "types/dtype.hpp"
+#include "types/token.hpp"
 #include <cstddef>
-#include <cstdint>
 #include <nlohmann/json_fwd.hpp>
 
 namespace inference::models::qwen3 {
     struct Config {
-        std::int32_t eos_token_id = 0;
+        types::TokenId eos_token_id = 0;
         std::size_t head_dim = 0;
         std::size_t hidden_size = 0;
         std::size_t intermediate_size = 0;

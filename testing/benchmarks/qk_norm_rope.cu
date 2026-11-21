@@ -2,6 +2,7 @@
 #include "kernels/ops.hpp"
 #include "kernels/rope_cache.hpp"
 #include "types/bf16.hpp"
+#include "util/device_scalar.hpp"
 #include "util/random.hpp"
 #include <cstddef>
 #include <cuda/devices>
@@ -24,18 +25,24 @@ namespace {
         const auto cache = kernels::make_rope_cache(stream, max_position, head_size, theta);
         const auto query = test::random_tensor<bf16>(stream, { query_head_count, head_size });
         const auto key = test::random_tensor<bf16>(stream, { key_head_count, head_size });
+        const auto value = test::random_tensor<bf16>(stream, { key_head_count, head_size });
         const auto q_norm = test::random_tensor<bf16>(stream, { head_size });
         const auto k_norm = test::random_tensor<bf16>(stream, { head_size });
+        const auto key_cache = Tensor::empty<bf16>(stream, { token_pos + 1, key_head_count, head_size });
+        const auto value_cache = Tensor::empty<bf16>(stream, { token_pos + 1, key_head_count, head_size });
+        util::DeviceScalar<std::size_t> position(stream);
+        position.to_device(token_pos);
         stream.sync();
 
-        const auto elements = (query_head_count + key_head_count) * head_size;
+        const auto elements = (query_head_count + 2 * key_head_count) * head_size;
         state.add_element_count(elements);
         state.add_global_memory_reads<bf16>(elements + 2 * head_size);
         state.add_global_memory_reads<float>(head_size);
         state.add_global_memory_writes<bf16>(elements);
 
         state.exec([&](nvbench::launch& launch) {
-            kernels::qk_norm_rope(cuda::stream_ref(launch.get_stream()), query, key, q_norm, k_norm, cache.view(), token_pos, epsilon);
+            kernels::qk_norm_rope(cuda::stream_ref(launch.get_stream()), query, key, value, q_norm, k_norm, key_cache, value_cache, cache.view(),
+                                  position.device_data(), epsilon);
         });
     }
 } // namespace

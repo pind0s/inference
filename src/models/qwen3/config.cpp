@@ -1,4 +1,5 @@
 #include "models/qwen3/config.hpp"
+#include "types/token.hpp"
 #include <nlohmann/json.hpp>
 #include <string>
 
@@ -7,7 +8,7 @@ namespace inference::models::qwen3 {
         const auto& dtype = json.contains("torch_dtype") ? json.at("torch_dtype") : json.at("dtype");
 
         return Config{
-            .eos_token_id = json.at("eos_token_id").get<std::int32_t>(),
+            .eos_token_id = json.at("eos_token_id").get<types::TokenId>(),
             .head_dim = json.at("head_dim").get<std::size_t>(),
             .hidden_size = json.at("hidden_size").get<std::size_t>(),
             .intermediate_size = json.at("intermediate_size").get<std::size_t>(),

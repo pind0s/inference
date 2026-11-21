@@ -1,7 +1,16 @@
 #pragma once
 #include "core/tensor.hpp"
+#include "kernels/flash_attention_scratch.hpp"
+#include "kernels/rope_cache.hpp"
 #include "loader/weights.hpp"
 #include "models/qwen3/config.hpp"
+#include "types/token.hpp"
+#include "util/device_scalar.hpp"
+#include <cstddef>
+#include <cuda/stream>
+#include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace inference::models::qwen3 {
@@ -55,13 +64,43 @@ namespace inference::models::qwen3 {
         }
     };
 
+    struct KvCache {
+        struct Layer {
+            Tensor key;
+            Tensor value;
+        };
+
+        std::vector<Layer> layers;
+        std::size_t capacity = 0;
+    };
+
+    struct Scratch {
+        Tensor residual;
+        Tensor hidden;
+        Tensor query;
+        Tensor key;
+        Tensor value;
+        Tensor gate;
+        Tensor up;
+        Tensor logits;
+        kernels::FlashAttentionScratch attention;
+    };
+
     struct Model {
         Config config;
         Tensor embed_tokens;
         Tensor norm;
         Tensor lm_head;
         std::vector<Layer> layers;
+        KvCache kv_cache;
+        kernels::RopeCache rope_cache;
+        Scratch scratch;
 
-        [[nodiscard]] static Model load(const Config& config, Weights weights);
+        [[nodiscard]] static Model load(cuda::stream_ref stream, const Config& config, Weights weights, std::size_t max_context);
+        [[nodiscard]] static std::string apply_chat_template(std::string_view prompt);
+
+        void forward(cuda::stream_ref stream, const types::TokenId* token, types::TokenId* next_token, std::size_t* position);
+        void prefill(cuda::stream_ref stream, std::span<const types::TokenId> tokens, util::DeviceScalar<types::TokenId>& token,
+                     util::DeviceScalar<std::size_t>& position);
     };
 } // namespace inference::models::qwen3
