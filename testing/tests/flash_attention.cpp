@@ -1,5 +1,5 @@
 #include "core/tensor.hpp"
-#include "kernels/flash_attention_scratch.hpp"
+#include "kernels/flash_attention/scratch.hpp"
 #include "kernels/ops.hpp"
 #include "types/bf16.hpp"
 #include "util/device_scalar.hpp"

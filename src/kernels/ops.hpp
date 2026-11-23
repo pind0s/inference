@@ -1,7 +1,7 @@
 #pragma once
 #include "core/tensor_view.hpp"
-#include "kernels/flash_attention_scratch.hpp"
-#include "kernels/rope_cache.hpp"
+#include "kernels/flash_attention/scratch.hpp"
+#include "kernels/rope/cache.hpp"
 #include "types/bf16.hpp"
 #include <cstddef>
 #include <cstdint>

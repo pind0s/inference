@@ -1,6 +1,6 @@
 #include "core/tensor_view.hpp"
 #include "kernels/ops.hpp"
-#include "kernels/rope_cache.hpp"
+#include "kernels/rope/cache.hpp"
 #include "types/bf16.hpp"
 #include <algorithm>
 #include <cub/block/block_reduce.cuh>

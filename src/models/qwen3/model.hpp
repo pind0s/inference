@@ -1,7 +1,7 @@
 #pragma once
 #include "core/tensor.hpp"
-#include "kernels/flash_attention_scratch.hpp"
-#include "kernels/rope_cache.hpp"
+#include "kernels/flash_attention/scratch.hpp"
+#include "kernels/rope/cache.hpp"
 #include "loader/weights.hpp"
 #include "models/qwen3/config.hpp"
 #include "types/token.hpp"

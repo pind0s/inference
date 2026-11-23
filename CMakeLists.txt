@@ -21,11 +21,11 @@ add_library(inference_lib STATIC
         src/kernels/add.cu
         src/kernels/argmax.cu
         src/kernels/embedding.cu
-        src/kernels/flash_attention.cu
+        src/kernels/flash_attention/flash_attention.cu
         src/kernels/matmul.cu
         src/kernels/qk_norm_rope.cu
         src/kernels/rmsnorm.cu
-        src/kernels/rope.cu
+        src/kernels/rope/rope.cu
         src/kernels/silu.cu
         src/models/qwen3/config.cpp
         src/models/qwen3/model.cpp
