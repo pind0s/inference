@@ -38,7 +38,6 @@ target_include_directories(inference_lib PUBLIC src)
 target_link_libraries(inference_lib
         PUBLIC
         CUDA::cudart
-        CUDA::cublas
         CCCL::CCCL
         nlohmann_json::nlohmann_json
         Boost::regex

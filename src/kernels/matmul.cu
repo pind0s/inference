@@ -1,33 +1,47 @@
 #include "core/tensor_view.hpp"
 #include "kernels/ops.hpp"
 #include "types/bf16.hpp"
-#include <cublas_v2.h>
+#include <cooperative_groups.h>
+#include <cooperative_groups/reduce.h>
+#include <cuda/cmath>
+#include <cuda/launch>
 #include <cuda/stream>
-#include <stdexcept>
 
 namespace inference::kernels {
     namespace {
-        [[nodiscard]] cublasHandle_t make_cublas_handle() {
-            cublasHandle_t handle = nullptr;
-            if (cublasCreate(&handle) != CUBLAS_STATUS_SUCCESS) {
-                throw std::runtime_error("matmul: cublasCreate failed");
+        namespace cg = cooperative_groups;
+
+        constexpr unsigned warp_size = 32;
+        constexpr unsigned block_size = 256;
+        constexpr unsigned rows_per_block = block_size / warp_size;
+
+        struct GemvBf16 {
+            template <typename Configuration>
+            __device__ void operator()(const Configuration& config, const TensorView<const bf16> input, const TensorView<const bf16> weights,
+                                       const TensorView<bf16> output) {
+                const auto warp = cg::tiled_partition<warp_size>(cg::this_thread_block());
+                const auto row_count = weights.shape().dim(0);
+                const auto column_count = weights.shape().dim(1);
+                const auto row = cuda::gpu_thread.rank(cuda::grid, config) / warp_size;
+                if (row >= row_count) {
+                    return;
+                }
+
+                float sum = 0.0f;
+                for (std::size_t column = warp.thread_rank(); column < column_count; column += warp_size) {
+                    sum += float(input[column]) * float(weights(row, column));
+                }
+
+                const float total = cg::reduce(warp, sum, cg::plus<float>());
+                if (warp.thread_rank() == 0) {
+                    output[row] = total;
+                }
             }
-            return handle;
-        }
+        };
     } // namespace
 
-    // todo replace with my implementation. Also, because we don't do any prefill or batching, we only need GEMV(general matrix vector multiply)
     void matmul(const cuda::stream_ref stream, const TensorView<const bf16> input, const TensorView<const bf16> weights, const TensorView<bf16> output) {
-        static const auto handle = make_cublas_handle();
-        cublasSetStream(handle, stream.get());
-
-        const auto inner_size = weights.shape().dim(1);
-        const auto columns = weights.shape().dim(0);
-        const auto rows = input.size() / inner_size;
-        constexpr float alpha = 1.0f;
-        constexpr float beta = 0.0f;
-        cublasGemmEx(handle, CUBLAS_OP_T, CUBLAS_OP_N, static_cast<int>(columns), static_cast<int>(rows), static_cast<int>(inner_size), &alpha,
-                     weights.data(), CUDA_R_16BF, static_cast<int>(inner_size), input.data(), CUDA_R_16BF, static_cast<int>(inner_size), &beta,
-                     output.data(), CUDA_R_16BF, static_cast<int>(columns), CUBLAS_COMPUTE_32F, CUBLAS_GEMM_DEFAULT);
+        const auto config = cuda::make_config(cuda::grid_dims(cuda::ceil_div(weights.shape().dim(0), rows_per_block)), cuda::block_dims<block_size>());
+        cuda::launch(stream, config, GemvBf16{}, input, weights, output);
     }
 } // namespace inference::kernels
