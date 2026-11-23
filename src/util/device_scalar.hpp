@@ -1,4 +1,5 @@
 #pragma once
+#include "util/non_copyable.hpp"
 #include <cuda/algorithm>
 #include <cuda/buffer>
 #include <cuda/std/span>
@@ -6,7 +7,7 @@
 
 namespace inference::util {
     template <typename T>
-    class DeviceScalar {
+    class DeviceScalar : base::NonCopyable {
     public:
         explicit DeviceScalar(const cuda::stream_ref stream): buf(cuda::make_device_buffer<T>(stream, stream.device(), 1, cuda::no_init)) { }
 

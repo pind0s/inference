@@ -52,6 +52,7 @@ namespace inference::models::qwen3 {
                     .up = Tensor::empty<bf16>(stream, { config.intermediate_size }),
                     .logits = Tensor::empty<bf16>(stream, { config.vocab_size }),
                     .attention = kernels::make_flash_attention_scratch(stream, config.num_attention_heads, config.head_dim, max_context),
+                    .argmax = kernels::make_argmax_scratch(stream, config.vocab_size),
                 },
         };
     }
@@ -88,15 +89,6 @@ namespace inference::models::qwen3 {
 
         kernels::rmsnorm(stream, scratch.residual, norm, scratch.hidden, config.rms_norm_eps);
         kernels::matmul(stream, scratch.hidden, lm_head, scratch.logits);
-        kernels::argmax(stream, scratch.logits, next_token);
-    }
-
-    void Model::prefill(const cuda::stream_ref stream, const std::span<const types::TokenId> tokens, util::DeviceScalar<types::TokenId>& token,
-                        util::DeviceScalar<std::size_t>& position) {
-        for (std::size_t index = 0; index < tokens.size(); ++index) {
-            token.to_device(tokens[index]);
-            position.to_device(index);
-            forward(stream, token.device_data(), token.device_data(), position.device_data());
-        }
+        kernels::argmax(stream, scratch.logits, scratch.argmax.view(), next_token);
     }
 } // namespace inference::models::qwen3

@@ -26,7 +26,8 @@ TEST_CASE("argmax matches the reference", "[kernels][argmax]") {
     const cuda::stream stream(cuda::devices[0]);
     const auto logits_device = Tensor::from(stream, logits, { size });
     const auto index = Tensor::empty<std::int64_t>(stream, { 1 });
-    kernels::argmax(stream, logits_device, index.data<std::int64_t>());
+    auto scratch = kernels::make_argmax_scratch(stream, logits_device.size());
+    kernels::argmax(stream, logits_device, scratch.view(), index.data<std::int64_t>());
 
     CHECK(index.to_host<std::int64_t>(stream)[0] == expected);
 }
@@ -42,7 +43,8 @@ TEST_CASE("argmax returns the first of equal maximums", "[kernels][argmax]") {
     const cuda::stream stream(cuda::devices[0]);
     const auto logits_device = Tensor::from(stream, logits, { size });
     const auto index = Tensor::empty<std::int64_t>(stream, { 1 });
-    kernels::argmax(stream, logits_device, index.data<std::int64_t>());
+    auto scratch = kernels::make_argmax_scratch(stream, logits_device.size());
+    kernels::argmax(stream, logits_device, scratch.view(), index.data<std::int64_t>());
 
     CHECK(index.to_host<std::int64_t>(stream)[0] == 300);
 }

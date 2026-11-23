@@ -36,6 +36,7 @@ namespace inference::safetensors {
     };
 
     // todo add support for models that are sharded into multiple files
+    // todo move file reading out of here, should probably just accept json here and move everyting out
     [[nodiscard]] inline Weights load_weights(const std::filesystem::path& path, const cuda::stream_ref stream) {
         const auto file = util::read_file(path);
         const auto file_span = std::span(file);

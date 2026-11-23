@@ -1,13 +1,15 @@
 #pragma once
+#include "graph/cuda_graph.hpp"
 #include "models/qwen3/model.hpp"
 #include "types/token.hpp"
 #include "util/device_scalar.hpp"
+#include "util/non_copyable.hpp"
 #include <cstddef>
 #include <cuda/stream>
 #include <span>
 
 namespace inference {
-    class Runner {
+    class Runner : base::NonCopyable {
     public:
         Runner(cuda::stream_ref stream, models::qwen3::Model model);
 
@@ -28,5 +30,6 @@ namespace inference {
         util::DeviceScalar<types::TokenId> token_;
         util::DeviceScalar<std::size_t> position_;
         std::size_t length_ = 0;
+        graph::CudaGraph graph_;
     };
 } // namespace inference

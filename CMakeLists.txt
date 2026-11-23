@@ -19,7 +19,7 @@ find_package(argparse CONFIG REQUIRED)
 
 add_library(inference_lib STATIC
         src/kernels/add.cu
-        src/kernels/argmax.cu
+        src/kernels/argmax/argmax.cu
         src/kernels/embedding.cu
         src/kernels/flash_attention/flash_attention.cu
         src/kernels/matmul.cu

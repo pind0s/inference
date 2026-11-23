@@ -16,13 +16,14 @@ namespace {
         const cuda::stream stream(cuda::devices[0]);
         const auto logits = test::random_tensor<bf16>(stream, { size });
         const auto index = Tensor::empty<std::int64_t>(stream, { 1 });
+        auto scratch = kernels::make_argmax_scratch(stream, size);
         stream.sync();
 
         state.add_element_count(size);
         state.add_global_memory_reads<bf16>(size);
         state.add_global_memory_writes<std::int64_t>(1);
 
-        state.exec([&](nvbench::launch& launch) { kernels::argmax(cuda::stream_ref(launch.get_stream()), logits, index.data<std::int64_t>()); });
+        state.exec([&](nvbench::launch& launch) { kernels::argmax(cuda::stream_ref(launch.get_stream()), logits, scratch.view(), index.data<std::int64_t>()); });
     }
 } // namespace
 

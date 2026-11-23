@@ -1,14 +1,13 @@
 #pragma once
 #include "core/tensor.hpp"
+#include "kernels/argmax/scratch.hpp"
 #include "kernels/flash_attention/scratch.hpp"
 #include "kernels/rope/cache.hpp"
 #include "loader/weights.hpp"
 #include "models/qwen3/config.hpp"
 #include "types/token.hpp"
-#include "util/device_scalar.hpp"
 #include <cstddef>
 #include <cuda/stream>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -84,6 +83,7 @@ namespace inference::models::qwen3 {
         Tensor up;
         Tensor logits;
         kernels::FlashAttentionScratch attention;
+        kernels::ArgmaxScratch argmax;
     };
 
     struct Model {
@@ -100,7 +100,5 @@ namespace inference::models::qwen3 {
         [[nodiscard]] static std::string apply_chat_template(std::string_view prompt);
 
         void forward(cuda::stream_ref stream, const types::TokenId* token, types::TokenId* next_token, std::size_t* position);
-        void prefill(cuda::stream_ref stream, std::span<const types::TokenId> tokens, util::DeviceScalar<types::TokenId>& token,
-                     util::DeviceScalar<std::size_t>& position);
     };
 } // namespace inference::models::qwen3

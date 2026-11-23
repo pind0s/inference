@@ -1,5 +1,6 @@
 #pragma once
 #include "core/tensor_view.hpp"
+#include "kernels/argmax/scratch.hpp"
 #include "kernels/flash_attention/scratch.hpp"
 #include "kernels/rope/cache.hpp"
 #include "types/bf16.hpp"
@@ -9,7 +10,7 @@
 
 namespace inference::kernels {
     void add(cuda::stream_ref stream, TensorView<const bf16> left, TensorView<const bf16> right, TensorView<bf16> output);
-    void argmax(cuda::stream_ref stream, TensorView<const bf16> logits, std::int64_t* index);
+    void argmax(cuda::stream_ref stream, TensorView<const bf16> logits, ArgmaxScratchView scratch, std::int64_t* index);
     void embedding(cuda::stream_ref stream, TensorView<const bf16> weights, TensorView<bf16> output, const std::int64_t* token_id);
     void flash_attention(cuda::stream_ref stream, TensorView<const bf16> query, TensorView<const bf16> key, TensorView<const bf16> value, TensorView<bf16> output,
                          FlashAttentionScratchView workspace, const std::size_t* token_pos);
