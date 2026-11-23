@@ -20,8 +20,8 @@ namespace inference::kernels {
             __device__ void operator()(const Configuration& config, const TensorView<const bf16> input, const TensorView<const bf16> weights,
                                        const TensorView<bf16> output) {
                 const auto warp = cg::tiled_partition<warp_size>(cg::this_thread_block());
-                const auto row_count = weights.shape().dim(0);
-                const auto column_count = weights.shape().dim(1);
+                const auto row_count = weights.dim(0);
+                const auto column_count = weights.dim(1);
                 const auto row = cuda::gpu_thread.rank(cuda::grid, config) / warp_size;
                 if (row >= row_count) {
                     return;
@@ -41,7 +41,7 @@ namespace inference::kernels {
     } // namespace
 
     void matmul(const cuda::stream_ref stream, const TensorView<const bf16> input, const TensorView<const bf16> weights, const TensorView<bf16> output) {
-        const auto config = cuda::make_config(cuda::grid_dims(cuda::ceil_div(weights.shape().dim(0), rows_per_block)), cuda::block_dims<block_size>());
+        const auto config = cuda::make_config(cuda::grid_dims(cuda::ceil_div(weights.dim(0), rows_per_block)), cuda::block_dims<block_size>());
         cuda::launch(stream, config, GemvBf16{}, input, weights, output);
     }
 } // namespace inference::kernels

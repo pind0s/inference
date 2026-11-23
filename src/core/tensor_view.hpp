@@ -20,6 +20,10 @@ namespace inference {
             return shape_;
         }
 
+        [[nodiscard]] constexpr std::size_t dim(const std::size_t dimension) const noexcept {
+            return shape_.dim(dimension);
+        }
+
         [[nodiscard]] constexpr std::size_t size() const noexcept {
             return shape_.size();
         }

@@ -23,10 +23,10 @@ namespace inference::kernels {
                                        const TensorView<const bf16> value, const TensorView<const bf16> q_norm, const TensorView<const bf16> k_norm,
                                        const TensorView<bf16> key_cache, const TensorView<bf16> value_cache, const RopeCacheView& sin_cos,
                                        const std::size_t* token_pos, const float eps) {
-                const auto head_size = query.shape().dim(1);
+                const auto head_size = query.dim(1);
                 const auto half_size = head_size / 2;
-                const auto key_head_count = key.shape().dim(0);
-                const auto query_head_count = query.shape().dim(0);
+                const auto key_head_count = key.dim(0);
+                const auto query_head_count = query.dim(0);
                 const auto head = cuda::block.rank(cuda::grid, config);
                 const auto index = cuda::gpu_thread.rank(cuda::block, config);
 
@@ -96,7 +96,7 @@ namespace inference::kernels {
     void qk_norm_rope(const cuda::stream_ref stream, const TensorView<bf16> query, const TensorView<const bf16> key, const TensorView<const bf16> value,
                       const TensorView<const bf16> q_norm, const TensorView<const bf16> k_norm, const TensorView<bf16> key_cache,
                       const TensorView<bf16> value_cache, const RopeCacheView& sin_cos, const std::size_t* token_pos, const float eps) {
-        const auto max_head_count = std::max(query.shape().dim(0), key.shape().dim(0));
+        const auto max_head_count = std::max(query.dim(0), key.dim(0));
         const auto config = cuda::make_config(cuda::grid_dims(max_head_count), cuda::block_dims<128>());
         cuda::launch(stream, config, QkNormRopeBf16{}, query, key, value, q_norm, k_norm, key_cache, value_cache, sin_cos, token_pos, eps);
     }

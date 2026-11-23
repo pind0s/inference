@@ -18,8 +18,8 @@ namespace inference::kernels {
             template <typename Configuration>
             __device__ void operator()(const Configuration& config, Args args) {
                 const auto global_index = cuda::gpu_thread.rank(cuda::grid, config);
-                const auto head_count = args.values.shape().dim(0);
-                const auto head_size = args.values.shape().dim(1);
+                const auto head_count = args.values.dim(0);
+                const auto head_size = args.values.dim(1);
                 const auto half_size = head_size / 2;
                 const auto pair_count = head_count * half_size;
 
@@ -43,8 +43,8 @@ namespace inference::kernels {
     } // namespace
 
     void rope(const cuda::stream_ref stream, const TensorView<bf16> values, const RopeCacheView cache, const std::size_t token_pos) {
-        const auto head_count = values.shape().dim(0);
-        const auto head_size = values.shape().dim(1);
+        const auto head_count = values.dim(0);
+        const auto head_size = values.dim(1);
         const auto block_count = cuda::ceil_div(head_count * head_size / 2, 256);
         const auto config = cuda::make_config(cuda::grid_dims(block_count), cuda::block_dims<256>());
 

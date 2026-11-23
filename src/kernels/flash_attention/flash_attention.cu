@@ -27,14 +27,14 @@ namespace inference::kernels {
             template <typename Configuration>
             __device__ void operator()(const Configuration& config, Args args) {
                 const auto context_len = *args.token_pos + 1;
-                const auto tile_per_head = args.workspace.maximum.shape().dim(1);
+                const auto tile_per_head = args.workspace.maximum.dim(1);
 
                 const auto block_index = cuda::block.rank(cuda::grid, config);
                 const auto thread_index = cuda::gpu_thread.rank(cuda::block, config);
 
                 const auto q_head_index = block_index / tile_per_head;
-                const auto q_head_count = args.query.shape().dim(0);
-                const auto kv_head_count = args.key.shape().dim(1);
+                const auto q_head_count = args.query.dim(0);
+                const auto kv_head_count = args.key.dim(1);
                 const auto kv_head_index = q_head_index / (q_head_count / kv_head_count);
                 const auto tile_index = block_index % tile_per_head;
                 const auto first_token = tile_index * kv_tile_size;
@@ -143,8 +143,8 @@ namespace inference::kernels {
     void flash_attention(const cuda::stream_ref stream, const TensorView<const bf16> query, const TensorView<const bf16> key, const TensorView<const bf16> value,
                          const TensorView<bf16> output, const FlashAttentionScratchView workspace,
                          const std::size_t* token_pos) {
-        const auto q_num_heads = query.shape().dim(0);
-        const auto split_capacity = workspace.maximum.shape().dim(1);
+        const auto q_num_heads = query.dim(0);
+        const auto split_capacity = workspace.maximum.dim(1);
 
         const auto num_blocks = q_num_heads * split_capacity;
         const auto split_config = cuda::make_config(cuda::grid_dims(num_blocks), cuda::block_dims<threads_per_block>());
