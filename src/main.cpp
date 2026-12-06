@@ -30,9 +30,8 @@ int main(const int argc, const char* const argv[]) try {
     const auto used_bytes = cuda::device_default_memory_pool(device).attribute(cuda::memory_pool_attributes::used_mem_current);
     std::println("gpu memory: {:.1f} MiB", static_cast<double>(used_bytes) / (1024.0 * 1024.0));
 
-    const std::string prompt = "Count from 1 to 100,000 writing one number per line";
     Runner runner(stream, std::move(model));
-    auto token = runner.prefill(tokenizer.tokenize(models::qwen3::Model::apply_chat_template(prompt)));
+    auto token = runner.prefill(tokenizer.tokenize(models::qwen3::Model::apply_chat_template(args.prompt)));
 
     tokenizer::TokenList response;
     response.reserve(max_context);
@@ -43,7 +42,7 @@ int main(const int argc, const char* const argv[]) try {
     }
     const auto seconds = timer.seconds();
 
-    std::println("prompt: {}", prompt);
+    std::println("prompt: {}", args.prompt);
     std::println("response: {}", tokenizer.decode(response));
     std::println("generated {} tokens at {:.2f} tokens/s", response.size(), static_cast<double>(response.size()) / seconds);
 } catch (const std::exception& error) {
